@@ -44,9 +44,9 @@ public class Runnable_ClusterModel_Bali extends Runnable_ClusterModel_MultiTrans
 	protected final int TEST_RATE_ADJ = -1;
 
 	protected int dxSwitchAt = -1;
-	protected int dxSwitchGrp = 1 << 6;
+	protected int dxSwitchGrp = 1 << 7;
 	protected float dxSwitchProb = 1f;
-	protected int[] dxSwitchTestTimeRange = new int[] { 360, 180 };
+	protected int[] dxSwitchTestTimeRange = new int[] { 180, 360 };
 	
 	protected int switchPrEPAt = -1;
 	protected float switchPrEPUptake = 0.0f;	
@@ -97,9 +97,9 @@ public class Runnable_ClusterModel_Bali extends Runnable_ClusterModel_MultiTrans
 		if (currentTime == dxSwitchAt) {
 			for (Integer personId : test_rate_index_map.keySet()) {
 				HashMap<Integer, Integer> test_rate_index = test_rate_index_map.get(personId);
-				if ((test_rate_index.get(0).intValue() << dxSwitchGrp != 0) && rng_test.nextFloat() < dxSwitchProb) {
+				if ((((1 << test_rate_index.get(0).intValue()) & dxSwitchGrp) != 0) && (rng_test.nextFloat() < dxSwitchProb)) {
 					test_rate_index.put(TEST_RATE_ADJ, 0);
-					test_rate_index.remove(0); // Replace 1st schedule
+					//test_rate_index.remove(0); // Replace 1st schedule
 					scheduleNextTest(personId, currentTime);
 				}
 			}
@@ -171,8 +171,8 @@ public class Runnable_ClusterModel_Bali extends Runnable_ClusterModel_MultiTrans
 		if (test_rate_index != null && test_rate_index.containsKey(TEST_RATE_ADJ)) {
 			int test_pt = test_rate_index.get(TEST_RATE_ADJ);
 
-			int nextTestAfter = (int) (dxSwitchTestTimeRange[test_pt + 1]
-					+ RNG.nextInt((int) dxSwitchTestTimeRange[test_pt] - (int) dxSwitchTestTimeRange[test_pt + 1]));
+			int nextTestAfter = (int) (dxSwitchTestTimeRange[test_pt]
+					+ RNG.nextInt((int) dxSwitchTestTimeRange[test_pt+1] - (int) dxSwitchTestTimeRange[test_pt]));
 
 			int nextTestDate = lastTestTime + nextTestAfter;
 
