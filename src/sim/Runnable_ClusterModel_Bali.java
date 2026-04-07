@@ -47,12 +47,12 @@ public class Runnable_ClusterModel_Bali extends Runnable_ClusterModel_MultiTrans
 	protected int dxSwitchGrp = 1 << 7;
 	protected float dxSwitchProb = 1f;
 	protected int[] dxSwitchTestTimeRange = new int[] { 180, 360 };
-	
+
 	protected int switchPrEPAt = -1;
-	protected float switchPrEPUptake = 0.0f;	
-	protected double switchPrEPDur = 199;	
-	
-	protected float dxPrEPUptake = 0.44f; //Doi: 10.1007/s10461-025-04890-w
+	protected float switchPrEPUptake = 0.0f;
+	protected double switchPrEPDur = 196;
+
+	protected float dxPrEPUptake = 0.44f; // Doi: 10.1007/s10461-025-04890-w
 
 	protected final int INF_ID_HIV = 3;
 	protected final int STAGE_PREP = 4;
@@ -82,8 +82,7 @@ public class Runnable_ClusterModel_Bali extends Runnable_ClusterModel_MultiTrans
 				switchPrEPAt = Integer.parseInt(dxProp.getProperty("PREP_SWITCH_AT", Integer.toString(switchPrEPAt)));
 				switchPrEPUptake = Float
 						.parseFloat(dxProp.getProperty("PREP_UPTAKE", Float.toString(switchPrEPUptake)));
-				switchPrEPDur = Double
-						.parseDouble(dxProp.getProperty("PREP_DUR", Double.toString(switchPrEPUptake)));
+				switchPrEPDur = Double.parseDouble(dxProp.getProperty("PREP_DUR", Double.toString(switchPrEPUptake)));
 
 			} catch (Exception e) {
 				e.printStackTrace(System.err);
@@ -95,28 +94,38 @@ public class Runnable_ClusterModel_Bali extends Runnable_ClusterModel_MultiTrans
 	protected void postTimeStep(int currentTime) {
 		super.postTimeStep(currentTime);
 		if (currentTime == dxSwitchAt) {
+			int num_in_index_map = test_rate_index_map.size();
+			int num_in_switch_grp = 0;
+			int num_switched = 0;
 			for (Integer personId : test_rate_index_map.keySet()) {
 				HashMap<Integer, Integer> test_rate_index = test_rate_index_map.get(personId);
-				if ((((1 << test_rate_index.get(0).intValue()) & dxSwitchGrp) != 0) && (rng_test.nextFloat() < dxSwitchProb)) {
-					test_rate_index.put(TEST_RATE_ADJ, 0);
-					//test_rate_index.remove(0); // Replace 1st schedule
-					scheduleNextTest(personId, currentTime);
+				if (((1 << test_rate_index.get(0).intValue()) & dxSwitchGrp) != 0) {
+					num_in_switch_grp++;
+					if (rng_test.nextFloat() < dxSwitchProb) {
+						test_rate_index.put(TEST_RATE_ADJ, 0);
+						// test_rate_index.remove(0); // Replace 1st schedule												
+						scheduleNextTest(personId, currentTime);
+						num_switched++;
+					}
 				}
 			}
-		}
-		if (currentTime == switchPrEPAt) {
-			dxPrEPUptake = switchPrEPUptake;			
-			if(Double.isInfinite(switchPrEPDur)) {
-				dist_stage_period[INF_ID_HIV][0][STAGE_PREP] 
-						= generateGammaDistribution(this.RNG, new double[] {switchPrEPDur, 0});
-			}else {			
-				dist_stage_period[INF_ID_HIV][0][STAGE_PREP] 
-						= generateGammaDistribution(this.RNG, new double[] {switchPrEPDur, switchPrEPDur});
-			}
+			
+			System.out.printf("At t = %d, %d individuals "
+					+ "(from %d out of population of %d) switched to annual testing\n"
+					, currentTime, num_switched, num_in_switch_grp, num_in_index_map);
 			
 		}
-		
-		
+		if (currentTime == switchPrEPAt) {
+			dxPrEPUptake = switchPrEPUptake;
+			if (Double.isInfinite(switchPrEPDur)) {
+				dist_stage_period[INF_ID_HIV][0][STAGE_PREP] = generateGammaDistribution(this.RNG,
+						new double[] { switchPrEPDur, 0 });
+			} else {
+				dist_stage_period[INF_ID_HIV][0][STAGE_PREP] = generateGammaDistribution(this.RNG,
+						new double[] { switchPrEPDur, switchPrEPDur });
+			}
+
+		}
 
 //		// Print num_inf
 //		if(currentTime %365 == 0) {
@@ -134,7 +143,8 @@ public class Runnable_ClusterModel_Bali extends Runnable_ClusterModel_MultiTrans
 	public void testPerson(int currentTime, int pid, int infIncl, int siteIncl, int[][] cumul_treatment_by_person) {
 		int[][] inf_stage = map_current_infection_stage.get(pid);
 		// Negative HIV DX
-		if ((infIncl & 1 << INF_ID_HIV) != 0 && (inf_stage == null || inf_stage[INF_ID_HIV][0] == AbstractIndividualInterface.INFECT_S)) {
+		if ((infIncl & 1 << INF_ID_HIV) != 0
+				&& (inf_stage == null || inf_stage[INF_ID_HIV][0] == AbstractIndividualInterface.INFECT_S)) {
 			if (rng_test.nextFloat() < dxPrEPUptake) {
 				int[][] current_stage_arr = map_current_infection_stage.get(pid);
 				if (current_stage_arr == null) {
@@ -165,15 +175,15 @@ public class Runnable_ClusterModel_Bali extends Runnable_ClusterModel_MultiTrans
 	}
 
 	@Override
-	public void scheduleNextTest(Integer personId, int lastTestTime, 
-			int mustTestBefore, int last_test_infIncl,int last_test_siteIncl) {
+	public void scheduleNextTest(Integer personId, int lastTestTime, int mustTestBefore, int last_test_infIncl,
+			int last_test_siteIncl) {
 		HashMap<Integer, Integer> test_rate_index = test_rate_index_map.get(personId);
 		// Overwrite existing test rate
 		if (test_rate_index != null && test_rate_index.containsKey(TEST_RATE_ADJ)) {
 			int test_pt = test_rate_index.get(TEST_RATE_ADJ);
 
 			int nextTestAfter = (int) (dxSwitchTestTimeRange[test_pt]
-					+ RNG.nextInt((int) dxSwitchTestTimeRange[test_pt+1] - (int) dxSwitchTestTimeRange[test_pt]));
+					+ RNG.nextInt((int) dxSwitchTestTimeRange[test_pt + 1] - (int) dxSwitchTestTimeRange[test_pt]));
 
 			int nextTestDate = lastTestTime + nextTestAfter;
 
