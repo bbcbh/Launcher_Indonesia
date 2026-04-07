@@ -165,7 +165,8 @@ public class Runnable_ClusterModel_Bali extends Runnable_ClusterModel_MultiTrans
 	}
 
 	@Override
-	public void scheduleNextTest(Integer personId, int lastTestTime) {
+	public void scheduleNextTest(Integer personId, int lastTestTime, 
+			int mustTestBefore, int last_test_infIncl,int last_test_siteIncl) {
 		HashMap<Integer, Integer> test_rate_index = test_rate_index_map.get(personId);
 		// Overwrite existing test rate
 		if (test_rate_index != null && test_rate_index.containsKey(TEST_RATE_ADJ)) {
@@ -205,7 +206,7 @@ public class Runnable_ClusterModel_Bali extends Runnable_ClusterModel_MultiTrans
 			}
 
 		}
-		super.scheduleNextTest(personId, lastTestTime);
+		super.scheduleNextTest(personId, lastTestTime, mustTestBefore, last_test_infIncl, last_test_siteIncl);
 
 	}
 
