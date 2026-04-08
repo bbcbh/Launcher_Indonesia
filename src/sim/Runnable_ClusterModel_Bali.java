@@ -194,7 +194,7 @@ public class Runnable_ClusterModel_Bali extends Runnable_ClusterModel_MultiTrans
 				schedule_testing.put(nextTestDate, day_sch);
 			}
 
-			int[] test_pair = new int[] { personId, 7, 7 };
+			int[] test_pair = new int[] { personId, 15, 15 };
 			int pt_t = Collections.binarySearch(day_sch, test_pair, new Comparator<int[]>() {
 				@Override
 				public int compare(int[] o1, int[] o2) {
@@ -212,7 +212,7 @@ public class Runnable_ClusterModel_Bali extends Runnable_ClusterModel_MultiTrans
 				day_sch.add(~pt_t, test_pair);
 			} else {
 				int[] org_pair = day_sch.get(pt_t);
-				org_pair[1] |= 7;
+				org_pair[1] |= 15;
 			}
 
 		}
